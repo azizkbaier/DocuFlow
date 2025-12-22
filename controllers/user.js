@@ -8,17 +8,16 @@ const login = async (req, res) => {
 
   if (!email || !password) {
     return res.status(400).json({
-      msg: "Please enter email and password"
+      msg: "Please enter email and password",
     });
   }
 
-  let foundUser = await User.findOne({ email });
+  const foundUser = await User.findOne({ email });
   if (!foundUser) {
     return res.status(400).json({ msg: "Bad credentials" });
   }
 
   const isMatch = await foundUser.comparePassword(password);
-
   if (!isMatch) {
     return res.status(400).json({ msg: "Bad password" });
   }
@@ -29,8 +28,19 @@ const login = async (req, res) => {
     { expiresIn: "30d" }
   );
 
-  return res.status(200).json({ msg: "User logged in", token });
+  // ✅ RETOURNER L'ID USER EXPLICITEMENT
+  return res.status(200).json({
+  msg: "User logged in",
+  token,
+  user: {
+    id: foundUser._id,
+    name: foundUser.name,
+    email: foundUser.email,
+  },
+});
+
 };
+
 
 // ------------------------------ DASHBOARD ----------------------------------
 

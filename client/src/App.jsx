@@ -1,6 +1,16 @@
 import { RouterProvider, createBrowserRouter } from "react-router-dom";
-import { Dashboard, HomeLayout, Landing, Login, Logout, Register, Settings } from "./pages";
-import { ToastContainer } from 'react-toastify';
+import {
+  Dashboard,
+  HomeLayout,
+  Landing,
+  Login,
+  Logout,
+  Register,
+  Settings,
+  Scandoc,
+ 
+} from "./pages";
+import { ToastContainer } from "react-toastify";
 
 const router = createBrowserRouter([
   {
@@ -23,14 +33,19 @@ const router = createBrowserRouter([
         path: "dashboard",
         element: <Dashboard />,
       },
+      
       {
         path: "settings",
         element: <Settings />,
       },
       {
+        path: "scandoc",
+        element: <Scandoc />,
+      },
+      {
         path: "logout",
         element: <Logout />,
-      }
+      },
     ],
   },
 ]);
@@ -39,7 +54,7 @@ function App() {
   return (
     <>
       <RouterProvider router={router} />
-      <ToastContainer position='top-center' />
+      <ToastContainer position="top-center" />
     </>
   );
 }

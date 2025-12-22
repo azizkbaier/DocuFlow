@@ -11,10 +11,8 @@ import { toast } from "react-toastify";
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
-  const [ token, setToken ] = useState(JSON.parse(localStorage.getItem("auth")) || "");
+  const [isLoggedIn] = useState(!!localStorage.getItem("auth"));
   const navigate = useNavigate();
-
-
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -32,6 +30,7 @@ const Login = () => {
           formData
         );
         localStorage.setItem('auth', JSON.stringify(response.data.token));
+        localStorage.setItem('user', JSON.stringify(response.data.user));
         toast.success("Login successfull");
         navigate("/dashboard");
       } catch (err) {
@@ -44,11 +43,11 @@ const Login = () => {
   };
 
   useEffect(() => {
-    if(token !== ""){
+    if (isLoggedIn) {
       toast.success("You already logged in");
       navigate("/dashboard");
     }
-  }, []);
+  }, [isLoggedIn]);
 
   return (
     <div className="login-main">

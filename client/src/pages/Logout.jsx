@@ -8,6 +8,7 @@ const Logout = () => {
     
     useEffect(() => {
         localStorage.removeItem("auth");
+        localStorage.removeItem("user");
         setTimeout(() => {
             navigate("/");
         }, 3000);

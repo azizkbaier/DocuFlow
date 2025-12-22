@@ -1,48 +1,68 @@
-import React, { useEffect, useState } from 'react';
-import "../styles/Dashboard.css";
-import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import axios from 'axios';
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { toast } from "react-toastify";
 import NavigationBar from "../components/NavbarModern";
 
-
-
 const Dashboard = () => {
-  const [token, setToken] = useState(JSON.parse(localStorage.getItem("auth")) || "");
-  const [data, setData] = useState({});
+  const token = localStorage.getItem("auth") ? JSON.parse(localStorage.getItem("auth")) : null;
+  const storedUser = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null;
+  const [user, setUser] = useState(storedUser || {});
   const navigate = useNavigate();
-
-  const fetchLuckyNumber = async () => {
-    try {
-      const response = await axios.get(
-        "http://localhost:3000/api/v1/dashboard",
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
-
-      setData({
-        msg: response.data.msg,
-        luckyNumber: response.data.secret
-      });
-    } catch (error) {
-      toast.error(error.message);
-      navigate("/login");
-    }
-  };
 
   useEffect(() => {
     if (!token) {
-      toast.warn("Please login first to access dashboard");
       navigate("/login");
       return;
     }
-    fetchLuckyNumber();
-  }, [token]);
+    if (!storedUser) {
+      // Fallback to API if user data not stored
+      const fetchUser = async () => {
+        try {
+          const res = await axios.get(
+            "http://localhost:3000/api/v1/profile",
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+          setUser(res.data.user);
+        } catch (error) {
+          toast.error("Session expirée, veuillez vous reconnecter");
+          navigate("/login");
+        }
+      };
+      fetchUser();
+    }
+  }, []);
 
   return (
     <>
-      <NavigationBar username={data.msg} /></>
+      <NavigationBar username={user.name} />
+
+      <div className="container mt-5">
+
+        <div className="text-center">
+
+          <h1 className="fw-bold mb-3">
+            👋 Bienvenue {user.name}
+          </h1>
+
+          <p className="text-muted fs-5">
+            Bienvenue sur <strong>DocuFlow</strong>, une plateforme de
+            dématérialisation et de gestion électronique des documents.
+          </p>
+
+          <p className="text-muted">
+            Cette application permet l’importation, le traitement OCR,
+            l’indexation et l’archivage sécurisé des documents,
+            tout en optimisant les processus administratifs
+            et en réduisant l’utilisation du papier.
+          </p>
+
+        </div>
+
+      </div>
+    </>
   );
 };
 
