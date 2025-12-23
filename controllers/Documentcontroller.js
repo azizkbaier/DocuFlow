@@ -1,26 +1,62 @@
 const Document = require("../models/Document");
+const FormData = require("form-data");
+const fs = require("fs");
+const path = require("path");
 
 // CREATE
 // controllers/documentController.js
 
 const createDocument = async (req, res) => {
   try {
-    const { nom, type } = req.body;
+    const { nom } = req.body;
 
     if (!req.file) {
       return res.status(400).json({ msg: "Image obligatoire" });
     }
 
+    // Call AI service to detect document type
+    const formData = new FormData();
+    const filePath = path.join(__dirname, "../uploads", req.file.filename);
+    const fileStream = fs.createReadStream(filePath);
+    formData.append("file", fileStream, req.file.originalname);
+
+    const fetch = (await import("node-fetch")).default;
+    const aiResponse = await fetch("http://localhost:8000/predict", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!aiResponse.ok) {
+      return res.status(500).json({ msg: "Erreur de service IA" });
+    }
+
+    const aiResult = await aiResponse.json();
+    const detectedType =
+      aiResult.type === "recu_paiement" ? "recu" : aiResult.type;
+
+    // Check confidence
+    if (aiResult.confidence < 80) {
+      return res.status(400).json({
+        msg: "Confiance IA insuffisante. Veuillez utiliser une image plus claire.",
+        type: detectedType,
+        confidence: aiResult.confidence,
+      });
+    }
+
     const document = await Document.create({
       nom,
-      type,
+      type: detectedType,
       urlImage: `${req.protocol}://${req.get("host")}/uploads/${
         req.file.filename
       }`,
       owner: req.user.id, // ✅ ID CORRECT DU TOKEN
     });
 
-    res.status(201).json(document);
+    res.status(201).json({
+      ...document.toObject(),
+      detectedType,
+      confidence: aiResult.confidence,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ msg: "Erreur serveur" });

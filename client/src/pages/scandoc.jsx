@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import NavigationBar from "../components/NavbarModern";
 
 const ScanDoc = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingDoc, setEditingDoc] = useState(null);
 
-  const [type, setType] = useState("");
   const [nom, setNom] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -13,22 +12,25 @@ const ScanDoc = () => {
   const [documents, setDocuments] = useState([]);
   const [filterType, setFilterType] = useState("all");
 
+  const [uploadLoading, setUploadLoading] = useState(false);
+  const [uploadResult, setUploadResult] = useState(null);
+
   /* ================= MODAL ================= */
-  const openCreateModal = (docType) => {
+  const openCreateModal = () => {
     setEditingDoc(null);
-    setType(docType);
     setNom("");
     setImageFile(null);
     setPreview(null);
+    setUploadResult(null);
     setShowModal(true);
   };
 
   const openEditModal = (doc) => {
     setEditingDoc(doc);
-    setType(doc.type);
     setNom(doc.nom);
     setPreview(doc.urlImage);
     setImageFile(null);
+    setUploadResult(null);
     setShowModal(true);
   };
 
@@ -38,6 +40,7 @@ const ScanDoc = () => {
     setNom("");
     setImageFile(null);
     setPreview(null);
+    setUploadResult(null);
   };
 
   /* ================= IMAGE ================= */
@@ -85,8 +88,15 @@ const ScanDoc = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!imageFile && !editingDoc) {
+      alert("Veuillez sélectionner une image.");
+      return;
+    }
+
+    setUploadLoading(true);
+    setUploadResult(null);
+
     const token = JSON.parse(localStorage.getItem("auth"));
-    const user = JSON.parse(localStorage.getItem("user"));
 
     const url = editingDoc
       ? `http://localhost:3000/api/documents/${editingDoc._id}`
@@ -97,13 +107,24 @@ const ScanDoc = () => {
     const headers = { Authorization: `Bearer ${token}` };
     const formData = new FormData();
     formData.append("nom", nom);
-    formData.append("type", type);
     if (imageFile) formData.append("image", imageFile);
-    if (!editingDoc) formData.append("owner", user.id);
 
-    await fetch(url, { method, headers, body: formData });
-    closeModal();
-    fetchDocuments();
+    try {
+      const res = await fetch(url, { method, headers, body: formData });
+      const result = await res.json();
+
+      if (res.ok) {
+        setUploadResult({ success: true, ...result });
+        closeModal();
+        fetchDocuments();
+      } else {
+        setUploadResult({ success: false, message: result.msg || "Erreur lors de l'upload" });
+      }
+    } catch (error) {
+      setUploadResult({ success: false, message: "Erreur réseau" });
+    } finally {
+      setUploadLoading(false);
+    }
   };
 
   /* ================= DELETE ================= */
@@ -141,9 +162,7 @@ const ScanDoc = () => {
 
         {/* ACTIONS */}
         <div style={styles.actions}>
-          <button style={styles.facture} onClick={() => openCreateModal("facture")}>➕ Facture</button>
-          <button style={styles.cheque} onClick={() => openCreateModal("cheque")}>➕ Chèque</button>
-          <button style={styles.recu} onClick={() => openCreateModal("recu")}>➕ Reçu</button>
+          <button style={styles.addButton} onClick={openCreateModal}>➕ Ajouter Document</button>
         </div>
 
         {/* GRID */}
@@ -170,7 +189,7 @@ const ScanDoc = () => {
         {showModal && (
           <div style={styles.overlay}>
             <div style={styles.modal}>
-              <h2>{editingDoc ? "Modifier" : "Ajouter"} {type}</h2>
+              <h2>{editingDoc ? "Modifier Document" : "Ajouter Document"}</h2>
 
               <form onSubmit={handleSubmit} style={styles.form}>
                 <input
@@ -181,12 +200,30 @@ const ScanDoc = () => {
                   required
                 />
 
-                <input type="file" onChange={handleImageChange} />
+                <input type="file" onChange={handleImageChange} accept="image/*" />
 
                 {preview && <img src={preview} alt="preview" style={styles.preview} />}
 
+                {/* UPLOAD STATUS */}
+                {uploadLoading && <p style={{ color: "#3b82f6" }}>🔄 Analyse et upload en cours...</p>}
+                {uploadResult && (
+                  <div style={{ padding: 10, borderRadius: 8, background: uploadResult.success ? "#d1fae5" : "#fee2e2" }}>
+                    {uploadResult.success ? (
+                      <>
+                        <p><strong>Type détecté:</strong> {uploadResult.detectedType}</p>
+                        <p><strong>Confiance:</strong> {uploadResult.confidence}%</p>
+                        <p style={{ color: "#16a34a" }}>✅ Document ajouté avec succès</p>
+                      </>
+                    ) : (
+                      <p style={{ color: "#dc2626" }}>❌ {uploadResult.message}</p>
+                    )}
+                  </div>
+                )}
+
                 <div style={styles.modalActions}>
-                  <button style={styles.submit} type="submit">Valider</button>
+                  <button style={styles.submit} type="submit" disabled={uploadLoading}>
+                    {editingDoc ? "Modifier" : "Ajouter"}
+                  </button>
                   <button style={styles.cancel} type="button" onClick={closeModal}>Annuler</button>
                 </div>
               </form>
@@ -203,9 +240,7 @@ const styles = {
   page: { padding: 40, minHeight: "100vh", background: "#f1f5f9" },
   title: { textAlign: "center", marginBottom: 20 },
   actions: { display: "flex", justifyContent: "center", gap: 20, marginTop: 20 },
-  facture: button("#ef4444", "#dc2626"),
-  cheque: button("#3b82f6", "#2563eb"),
-  recu: button("#facc15", "#eab308"),
+  addButton: button("#6366f1", "#4f46e5"),
   grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 25, marginTop: 30 },
   card: { background: "#fff", borderRadius: 18, overflow: "hidden", boxShadow: "0 10px 25px rgba(0,0,0,.1)" },
   image: { width: "100%", height: 180, objectFit: "cover" },
