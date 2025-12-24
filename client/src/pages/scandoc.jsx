@@ -4,6 +4,7 @@ import NavigationBar from "../components/NavbarModern";
 const ScanDoc = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingDoc, setEditingDoc] = useState(null);
+  const [selectedDoc, setSelectedDoc] = useState(null); // 👈 DETAILS
 
   const [nom, setNom] = useState("");
   const [imageFile, setImageFile] = useState(null);
@@ -12,16 +13,35 @@ const ScanDoc = () => {
   const [documents, setDocuments] = useState([]);
   const [filterType, setFilterType] = useState("all");
 
-  const [uploadLoading, setUploadLoading] = useState(false);
-  const [uploadResult, setUploadResult] = useState(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
-  /* ================= MODAL ================= */
+  const [uploadLoading, setUploadLoading] = useState(false);
+
+  /* ================= DATE VALIDATION ================= */
+  useEffect(() => {
+    if (startDate && endDate && startDate > endDate) {
+      setEndDate("");
+    }
+  }, [startDate, endDate]);
+
+  /* ================= QUICK DATE ================= */
+  const setQuickDate = (days) => {
+    const today = new Date();
+    const start = new Date();
+    start.setDate(today.getDate() - days);
+
+    setStartDate(start.toISOString().split("T")[0]);
+    setEndDate(today.toISOString().split("T")[0]);
+  };
+
+  /* ================= MODAL ADD ================= */
   const openCreateModal = () => {
     setEditingDoc(null);
     setNom("");
     setImageFile(null);
     setPreview(null);
-    setUploadResult(null);
     setShowModal(true);
   };
 
@@ -30,7 +50,6 @@ const ScanDoc = () => {
     setNom(doc.nom);
     setPreview(doc.urlImage);
     setImageFile(null);
-    setUploadResult(null);
     setShowModal(true);
   };
 
@@ -40,7 +59,6 @@ const ScanDoc = () => {
     setNom("");
     setImageFile(null);
     setPreview(null);
-    setUploadResult(null);
   };
 
   /* ================= IMAGE ================= */
@@ -56,7 +74,6 @@ const ScanDoc = () => {
   const fetchDocuments = async () => {
     const token = JSON.parse(localStorage.getItem("auth"));
     const user = JSON.parse(localStorage.getItem("user"));
-
     if (!token || !user?.id) return;
 
     const res = await fetch(
@@ -71,31 +88,45 @@ const ScanDoc = () => {
     fetchDocuments();
   }, []);
 
-  /* ================= STATS ================= */
-  const stats = {
-    facture: documents.filter(d => d.type === "facture").length,
-    cheque: documents.filter(d => d.type === "cheque").length,
-    recu: documents.filter(d => d.type === "recu").length,
-  };
-
   /* ================= FILTER ================= */
-  const filteredDocuments =
-    filterType === "all"
-      ? documents
-      : documents.filter(d => d.type === filterType);
+  const filteredDocuments = documents.filter((d) => {
+    const matchType = filterType === "all" || d.type === filterType;
+
+    const searchValue = searchInput.toLowerCase().trim();
+    const matchSearch =
+      d.nom.toLowerCase().includes(searchValue) ||
+      d.type.toLowerCase().includes(searchValue);
+
+    const docDate = new Date(d.createdAt);
+
+    let matchStart = true;
+    let matchEnd = true;
+
+    if (startDate) {
+      const start = new Date(startDate);
+      start.setHours(0, 0, 0, 0);
+      matchStart = docDate >= start;
+    }
+
+    if (endDate) {
+      const end = new Date(endDate);
+      end.setHours(23, 59, 59, 999);
+      matchEnd = docDate <= end;
+    }
+
+    return matchType && matchSearch && matchStart && matchEnd;
+  });
 
   /* ================= SUBMIT ================= */
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!imageFile && !editingDoc) {
-      alert("Veuillez sélectionner une image.");
+      alert("Veuillez sélectionner une image");
       return;
     }
 
     setUploadLoading(true);
-    setUploadResult(null);
-
     const token = JSON.parse(localStorage.getItem("auth"));
 
     const url = editingDoc
@@ -104,26 +135,23 @@ const ScanDoc = () => {
 
     const method = editingDoc ? "PUT" : "POST";
 
-    const headers = { Authorization: `Bearer ${token}` };
     const formData = new FormData();
     formData.append("nom", nom);
     if (imageFile) formData.append("image", imageFile);
 
-    try {
-      const res = await fetch(url, { method, headers, body: formData });
-      const result = await res.json();
+    const res = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    });
 
-      if (res.ok) {
-        setUploadResult({ success: true, ...result });
-        closeModal();
-        fetchDocuments();
-      } else {
-        setUploadResult({ success: false, message: result.msg || "Erreur lors de l'upload" });
-      }
-    } catch (error) {
-      setUploadResult({ success: false, message: "Erreur réseau" });
-    } finally {
-      setUploadLoading(false);
+    setUploadLoading(false);
+
+    if (res.ok) {
+      closeModal();
+      fetchDocuments();
+    } else {
+      alert("Erreur lors de l'enregistrement");
     }
   };
 
@@ -137,6 +165,7 @@ const ScanDoc = () => {
       headers: { Authorization: `Bearer ${token}` },
     });
 
+    setSelectedDoc(null);
     fetchDocuments();
   };
 
@@ -147,37 +176,64 @@ const ScanDoc = () => {
       <div style={styles.page}>
         <h1 style={styles.title}>📁 Mes documents</h1>
 
-        {/* 📊 STATS (simple, discret) */}
-        <p style={{ textAlign: "center", marginBottom: 10 }}>
-          Factures: <b>{stats.facture}</b> | Chèques: <b>{stats.cheque}</b> | Reçus: <b>{stats.recu}</b>
-        </p>
-
-        {/* 🔍 FILTRE (simple, sans casser le design) */}
-        <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
+        {/* FILTRES */}
+        <div style={styles.center}>
           <button onClick={() => setFilterType("all")}>Tous</button>
           <button onClick={() => setFilterType("facture")}>Facture</button>
           <button onClick={() => setFilterType("cheque")}>Chèque</button>
           <button onClick={() => setFilterType("recu")}>Reçu</button>
         </div>
 
-        {/* ACTIONS */}
-        <div style={styles.actions}>
-          <button style={styles.addButton} onClick={openCreateModal}>➕ Ajouter Document</button>
+        {/* SEARCH + DATE */}
+        <div style={styles.searchBox}>
+          <input
+            placeholder="Nom ou type..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            style={styles.input}
+          />
+          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={styles.input} />
+          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={styles.input} />
         </div>
+
+        {/* QUICK DATE */}
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 10 }}>
+          <button onClick={() => setQuickDate(0)}>Aujourd’hui</button>
+          <button onClick={() => setQuickDate(7)}>7 jours</button>
+          <button onClick={() => setQuickDate(30)}>30 jours</button>
+          <button onClick={() => { setStartDate(""); setEndDate(""); }}>Reset</button>
+        </div>
+
+        {/* ➕ ADD BUTTON (INCHANGÉ) */}
+        <div style={styles.actions}>
+          <button style={styles.addButton} onClick={openCreateModal}>
+            ➕ Ajouter Document
+          </button>
+        </div> 
+        <br />
 
         {/* GRID */}
         <div style={styles.grid}>
           {filteredDocuments.map((doc) => {
             const t = getTypeStyle(doc.type);
             return (
-              <div key={doc._id} style={{ ...styles.card, border: t.border }}>
+              <div
+                key={doc._id}
+                style={{ ...styles.card, border: t.border, cursor: "pointer" }}
+                onClick={() => setSelectedDoc(doc)}
+              >
                 <img src={doc.urlImage} alt={doc.nom} style={styles.image} />
                 <div style={styles.cardContent}>
                   <h3>{doc.nom}</h3>
                   <span style={{ ...styles.badge, ...t.badge }}>{doc.type}</span>
-                  <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 10 }}>
-                    <button onClick={() => openEditModal(doc)}>✏️</button>
-                    <button onClick={() => handleDelete(doc._id)}>🗑</button>
+                  <p style={{ fontSize: 12, opacity: 0.6 }}>
+                    {new Date(doc.createdAt).toLocaleDateString()}
+                  </p>
+
+                  {/* ACTIONS (NE DÉCLENCHE PAS LE CLICK CARTE) */}
+                  <div style={{ marginTop: 10 }}>
+                    <button onClick={(e) => { e.stopPropagation(); openEditModal(doc); }}>✏️</button>
+                    <button onClick={(e) => { e.stopPropagation(); handleDelete(doc._id); }}>🗑</button>
                   </div>
                 </div>
               </div>
@@ -185,48 +241,47 @@ const ScanDoc = () => {
           })}
         </div>
 
-        {/* MODAL */}
+        {/* MODAL ADD / EDIT (INCHANGÉ) */}
         {showModal && (
           <div style={styles.overlay}>
             <div style={styles.modal}>
-              <h2>{editingDoc ? "Modifier Document" : "Ajouter Document"}</h2>
-
+              <h2>{editingDoc ? "Modifier" : "Ajouter"} Document</h2>
               <form onSubmit={handleSubmit} style={styles.form}>
                 <input
-                  style={styles.input}
                   value={nom}
                   onChange={(e) => setNom(e.target.value)}
                   placeholder="Nom du document"
                   required
+                  style={styles.input}
                 />
-
-                <input type="file" onChange={handleImageChange} accept="image/*" />
-
+                <input type="file" accept="image/*" onChange={handleImageChange} />
                 {preview && <img src={preview} alt="preview" style={styles.preview} />}
-
-                {/* UPLOAD STATUS */}
-                {uploadLoading && <p style={{ color: "#3b82f6" }}>🔄 Analyse et upload en cours...</p>}
-                {uploadResult && (
-                  <div style={{ padding: 10, borderRadius: 8, background: uploadResult.success ? "#d1fae5" : "#fee2e2" }}>
-                    {uploadResult.success ? (
-                      <>
-                        <p><strong>Type détecté:</strong> {uploadResult.detectedType}</p>
-                        <p><strong>Confiance:</strong> {uploadResult.confidence}%</p>
-                        <p style={{ color: "#16a34a" }}>✅ Document ajouté avec succès</p>
-                      </>
-                    ) : (
-                      <p style={{ color: "#dc2626" }}>❌ {uploadResult.message}</p>
-                    )}
-                  </div>
-                )}
-
                 <div style={styles.modalActions}>
-                  <button style={styles.submit} type="submit" disabled={uploadLoading}>
+                  <button type="submit" style={styles.addButton} disabled={uploadLoading}>
                     {editingDoc ? "Modifier" : "Ajouter"}
                   </button>
-                  <button style={styles.cancel} type="button" onClick={closeModal}>Annuler</button>
+                  <button type="button" onClick={closeModal} style={styles.cancel}>
+                    Annuler
+                  </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL DETAILS */}
+        {selectedDoc && (
+          <div style={styles.overlay} onClick={() => setSelectedDoc(null)}>
+            <div style={styles.detailsModal} onClick={(e) => e.stopPropagation()}>
+              <h2>📄 Détails du document</h2>
+              <img src={selectedDoc.urlImage} alt="" style={styles.detailsImage} />
+              <p><b>Nom :</b> {selectedDoc.nom}</p>
+              <p><b>Type :</b> {selectedDoc.type}</p>
+              <p><b>Date :</b> {new Date(selectedDoc.createdAt).toLocaleString()}</p>
+              <p><b>ID :</b> {selectedDoc._id}</p>
+              <div style={{ textAlign: "right" }}>
+                <button onClick={() => setSelectedDoc(null)}>Fermer</button>
+              </div>
             </div>
           </div>
         )}
@@ -235,37 +290,29 @@ const ScanDoc = () => {
   );
 };
 
-/* ================= STYLES (INCHANGÉS) ================= */
+/* ================= STYLES ================= */
 const styles = {
-  page: { padding: 40, minHeight: "100vh", background: "#f1f5f9" },
+  page: { padding: 40, background: "#f1f5f9", minHeight: "100vh" },
   title: { textAlign: "center", marginBottom: 20 },
-  actions: { display: "flex", justifyContent: "center", gap: 20, marginTop: 20 },
-  addButton: button("#6366f1", "#4f46e5"),
-  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 25, marginTop: 30 },
-  card: { background: "#fff", borderRadius: 18, overflow: "hidden", boxShadow: "0 10px 25px rgba(0,0,0,.1)" },
+  center: { display: "flex", justifyContent: "center", gap: 10, marginBottom: 15 },
+  searchBox: { display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" },
+  input: { padding: 10, borderRadius: 12, border: "1px solid #ddd" },
+  actions: { display: "flex", justifyContent: "center", marginTop: 20 },
+  addButton: { background: "#6366f1", color: "#fff", border: "none", padding: "12px 20px", borderRadius: 16 },
+  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 25 },
+  card: { background: "#fff", borderRadius: 18, overflow: "hidden" },
   image: { width: "100%", height: 180, objectFit: "cover" },
   cardContent: { padding: 20, textAlign: "center" },
   badge: { padding: "6px 12px", borderRadius: 999 },
-  overlay: { position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", display: "flex", justifyContent: "center", alignItems: "center" },
+  overlay: { position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", display: "flex", alignItems: "center", justifyContent: "center" },
   modal: { background: "#fff", padding: 30, borderRadius: 18, width: 380 },
-  form: { display: "flex", flexDirection: "column", gap: 14 },
-  input: { padding: 12, borderRadius: 10, border: "1px solid #ddd" },
+  form: { display: "flex", flexDirection: "column", gap: 12 },
   preview: { width: "100%", borderRadius: 12 },
   modalActions: { display: "flex", justifyContent: "space-between" },
-  submit: button("#6366f1", "#4f46e5"),
   cancel: { background: "#e5e7eb", border: "none", padding: "12px 20px", borderRadius: 14 },
+  detailsModal: { background: "#fff", padding: 30, borderRadius: 20, width: 420 },
+  detailsImage: { width: "100%", borderRadius: 14, marginBottom: 15 },
 };
-
-function button(from, to) {
-  return {
-    background: `linear-gradient(135deg, ${from}, ${to})`,
-    color: "#fff",
-    padding: "14px 22px",
-    borderRadius: 16,
-    border: "none",
-    cursor: "pointer",
-  };
-}
 
 function getTypeStyle(type) {
   if (type === "facture") return { badge: { background: "#ef4444", color: "#fff" }, border: "2px solid #ef4444" };

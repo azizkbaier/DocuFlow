@@ -1,22 +1,21 @@
-# AI Integration for Document Type Detection
+# TODO: Add User Profile Picture Feature
 
-## Frontend Changes
+## Backend Tasks
 
-- [ ] Remove manual type selection buttons in scandoc.jsx
-- [ ] Modify modal to not pre-set type
-- [ ] Update image upload to call AI and display detected type/confidence
-- [ ] Block saving if confidence < 80%
-- [ ] Send image to backend without type
+- [x] Install multer package
+- [ ] Update User model: Add profileImage: String field
+- [ ] Create middleware/upload.js: Multer configuration for file upload (validate jpg, png, jpeg; limit 5MB)
+- [ ] Add uploadProfileImage controller in controllers/user.js
+- [ ] Add PUT /api/users/profile-image route in routes/user.js
 
-## Backend Changes
+## Frontend Tasks
 
-- [ ] Modify createDocument in Documentcontroller.js to call AI service internally
-- [ ] Remove type from req.body acceptance
-- [ ] Validate AI confidence >= 80%
-- [ ] Save document with AI-detected type and owner from JWT
-- [ ] Return type and confidence in response
+- [ ] Update client/src/pages/Settings.jsx: Add profile picture upload section with file input, preview, and upload button
+- [ ] Update client/src/components/NavbarModern.jsx: Display profile image if available, else default avatar
 
-## Testing
+## Testing & Verification
 
-- [ ] Test full flow: upload → AI validation → save
-- [ ] Test error cases: low confidence, AI failure
+- [ ] Test image upload functionality
+- [ ] Verify JWT protection and no userId from frontend
+- [ ] Ensure error handling for invalid files/sizes
+- [ ] Check UI updates immediately after upload

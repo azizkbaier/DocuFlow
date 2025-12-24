@@ -26,6 +26,11 @@ const UserSchema = new mongoose.Schema({
     required: [true, "Please provide password"],
     minlength: 3,
   },
+
+  profileImage: {
+    type: String,
+    default: null,
+  },
 });
 
 // ► Correction : Ne re-hash pas si le password n'a pas changé
