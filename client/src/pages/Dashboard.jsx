@@ -10,30 +10,32 @@ const Dashboard = () => {
   const [user, setUser] = useState(storedUser || {});
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-    if (!storedUser) {
-      // Fallback to API if user data not stored
-      const fetchUser = async () => {
-        try {
-          const res = await axios.get(
-            "http://localhost:3000/api/v1/profile",
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            }
-          );
-          setUser(res.data.user);
-        } catch (error) {
-          toast.error("Session expirée, veuillez vous reconnecter");
-          navigate("/login");
-        }
-      };
-      fetchUser();
-    }
-  }, []);
+ useEffect(() => {
+  if (!token) {
+    navigate("/login");
+    return;
+  }
+console.log("TOKEN 👉", token);
+console.log("USER 👉", storedUser);
+  if (!storedUser) {
+    const fetchUser = async () => {
+      try {
+        const res = await axios.get(
+          "http://localhost:3000/api/v1/profile",
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        setUser(res.data.user);
+      } catch (error) {
+        toast.error("Session expirée, veuillez vous reconnecter");
+        navigate("/login");
+      }
+    };
+    fetchUser();
+  }
+}, [token, storedUser, navigate]);
+
 
   return (
     <>

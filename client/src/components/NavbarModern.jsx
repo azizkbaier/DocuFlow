@@ -3,12 +3,17 @@ import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
 import NavDropdown from "react-bootstrap/NavDropdown";
 import { Link } from "react-router-dom";
-import { FaUserCircle, FaSignOutAlt, FaHome } from "react-icons/fa";
+import { FaUserCircle, FaSignOutAlt, FaHome, FaShieldAlt } from "react-icons/fa";
 import dc from "../assets/dc.jpg";
 import "./NavbarModern.css";
 
 // eslint-disable-next-line react/prop-types
-function NavigationBar({ username }) {
+function NavigationBar({ username, role }) {
+  const rawUser = localStorage.getItem("user");
+  const storedUser = rawUser ? JSON.parse(rawUser) : {};
+  const displayName = username || storedUser.name;
+  const displayRole = role || storedUser.role;
+
   return (
     <Navbar expand="lg" className="modern-navbar" variant="dark">
       <Container>
@@ -34,6 +39,12 @@ function NavigationBar({ username }) {
               ⚙️ Settings
             </Nav.Link>
 
+            {displayRole === "admin" && (
+              <Nav.Link as={Link} to="/admin" className="nav-item-modern">
+                <FaShieldAlt className="icon" /> Admin
+              </Nav.Link>
+            )}
+
             <NavDropdown
               title={
                 <span>
@@ -43,7 +54,7 @@ function NavigationBar({ username }) {
               id="basic-nav-dropdown"
             >
               <NavDropdown.Item disabled>
-                👤 {username || "User"}
+                👤 {displayName || "User"}
               </NavDropdown.Item>
 
               <NavDropdown.Divider />

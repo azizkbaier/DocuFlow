@@ -23,7 +23,7 @@ const login = async (req, res) => {
   }
 
   const token = jwt.sign(
-    { id: foundUser._id, name: foundUser.name },
+    { id: foundUser._id, name: foundUser.name, role: foundUser.role },
     process.env.JWT_SECRET,
     { expiresIn: "30d" }
   );
@@ -36,6 +36,7 @@ const login = async (req, res) => {
     id: foundUser._id,
     name: foundUser.name,
     email: foundUser.email,
+    role: foundUser.role,
   },
 });
 
@@ -78,6 +79,7 @@ const register = async (req, res) => {
     name: username,
     email,
     password,
+    role: "client",
   });
 
   await newUser.save();

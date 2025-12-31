@@ -8,6 +8,7 @@ import {
   Register,
   Settings,
   Scandoc,
+  AdminDashboard,
  
 } from "./pages";
 import { ToastContainer } from "react-toastify";
@@ -41,6 +42,10 @@ const router = createBrowserRouter([
       {
         path: "scandoc",
         element: <Scandoc />,
+      },
+      {
+        path: "admin",
+        element: <AdminDashboard />,
       },
       {
         path: "logout",

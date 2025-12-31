@@ -27,11 +27,17 @@ const UserSchema = new mongoose.Schema({
     minlength: 3,
   },
 
+  role: {
+    type: String,
+    enum: ["admin", "agent", "client"],
+    default: "client",
+  },
+
   profileImage: {
     type: String,
     default: null,
   },
-});
+}, { timestamps: true });
 
 // ► Correction : Ne re-hash pas si le password n'a pas changé
 UserSchema.pre("save", async function () {

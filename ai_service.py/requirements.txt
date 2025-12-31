@@ -1,0 +1,8 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.0
+pillow==10.4.0
+# Install CPU-only PyTorch + torchvision from official wheels
+# If you have GPU and CUDA installed, you can install the CUDA wheels instead.
+torch==2.3.1
+torchvision==0.18.1
+timm==1.0.9

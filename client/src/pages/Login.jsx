@@ -11,43 +11,57 @@ import { toast } from "react-toastify";
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoggedIn] = useState(!!localStorage.getItem("auth"));
+  const [selectedRole, setSelectedRole] = useState("client");
   const navigate = useNavigate();
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
+
     let email = e.target.email.value;
     let password = e.target.password.value;
 
     if (email.length > 0 && password.length > 0) {
-      const formData = {
-        email,
-        password,
-      };
+      const formData = { email, password };
+
       try {
         const response = await axios.post(
           "http://localhost:3000/api/v1/login",
           formData
         );
-        localStorage.setItem('auth', JSON.stringify(response.data.token));
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        toast.success("Login successfull");
-        navigate("/dashboard");
+
+        // Check if user role matches selected role
+        if (response.data.user.role !== selectedRole && selectedRole !== "any") {
+          toast.error(`Vous êtes un ${response.data.user.role}, pas un ${selectedRole}`);
+          return;
+        }
+
+        localStorage.setItem("auth", JSON.stringify(response.data.token));
+        localStorage.setItem("user", JSON.stringify(response.data.user));
+
+        toast.success("Connexion réussie!");
+        
+        // Redirect based on role
+        if (response.data.user.role === "admin") {
+          navigate("/admin");
+        } else {
+          navigate("/dashboard");
+        }
       } catch (err) {
-        console.log(err);
-        toast.error(err.message);
+        console.log("AXIOS ERROR 👉", err);
+        toast.error(err.response?.data?.msg || "Erreur de connexion");
       }
     } else {
-      toast.error("Please fill all inputs");
+      toast.error("Veuillez remplir tous les champs");
     }
   };
 
-  useEffect(() => {
+
+  /* useEffect(() => {
     if (isLoggedIn) {
       toast.success("You already logged in");
       navigate("/dashboard");
     }
-  }, [isLoggedIn]);
+  }, [isLoggedIn]); */
 
   return (
     <div className="login-main">
@@ -60,15 +74,45 @@ const Login = () => {
             <img src={Logo} alt="" />
           </div>
           <div className="login-center">
-            <h2>Welcome back!</h2>
-            <p>Please enter your details</p>
+            <h2>Bienvenue!</h2>
+            <p>Connectez-vous à votre compte</p>
+            
+            {/* Role Selection */}
+            <div className="role-selection">
+              <label>Vous êtes un:</label>
+              <div className="role-buttons">
+                <button
+                  type="button"
+                  className={`role-btn ${selectedRole === "client" ? "active" : ""}`}
+                  onClick={() => setSelectedRole("client")}
+                >
+                  👤 Client
+                </button>
+                <button
+                  type="button"
+                  className={`role-btn ${selectedRole === "agent" ? "active" : ""}`}
+                  onClick={() => setSelectedRole("agent")}
+                >
+                  👨‍💼 Agent
+                </button>
+                <button
+                  type="button"
+                  className={`role-btn ${selectedRole === "admin" ? "active" : ""}`}
+                  onClick={() => setSelectedRole("admin")}
+                >
+                  🛡️ Admin
+                </button>
+              </div>
+            </div>
+
             <form onSubmit={handleLoginSubmit}>
-              <input type="email" placeholder="Email" name="email" />
+              <input type="email" placeholder="Email" name="email" required />
               <div className="pass-input-div">
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="Password"
+                  placeholder="Mot de passe"
                   name="password"
+                  required
                 />
                 {showPassword ? (
                   <FaEyeSlash
@@ -89,25 +133,25 @@ const Login = () => {
                 <div className="remember-div">
                   <input type="checkbox" id="remember-checkbox" />
                   <label htmlFor="remember-checkbox">
-                    Remember for 30 days
+                    Se souvenir de moi
                   </label>
                 </div>
                 <a href="#" className="forgot-pass-link">
-                  Forgot password?
+                  Mot de passe oublié?
                 </a>
               </div>
               <div className="login-center-buttons">
-                <button type="submit">Log In</button>
-                <button type="submit">
+                <button type="submit">Se Connecter</button>
+                <button type="button">
                   <img src={GoogleSvg} alt="" />
-                  Log In with Google
+                  Connexion avec Google
                 </button>
               </div>
             </form>
           </div>
 
           <p className="login-bottom-p">
-            Don't have an account? <Link to="/register">Sign Up</Link>
+            Pas de compte? <Link to="/register">S'inscrire</Link>
           </p>
         </div>
       </div>

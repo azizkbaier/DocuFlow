@@ -8,7 +8,7 @@ const path = require("path");
 
 const createDocument = async (req, res) => {
   try {
-    const { nom } = req.body;
+    const { nom, status = "success" } = req.body;
 
     if (!req.file) {
       return res.status(400).json({ msg: "Image obligatoire" });
@@ -49,6 +49,7 @@ const createDocument = async (req, res) => {
       urlImage: `${req.protocol}://${req.get("host")}/uploads/${
         req.file.filename
       }`,
+      status,
       owner: req.user.id, // ✅ ID CORRECT DU TOKEN
     });
 
@@ -95,9 +96,11 @@ const getDocumentById = async (req, res) => {
 
 // UPDATE
 const updateDocument = async (req, res) => {
-  const { nom, type } = req.body;
+  const { nom, type, status } = req.body;
 
   const updateData = { nom, type };
+
+  if (status) updateData.status = status;
 
   if (req.file) {
     updateData.urlImage = `${req.protocol}://${req.get("host")}/uploads/${

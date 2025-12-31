@@ -16,6 +16,11 @@ const documentSchema = new mongoose.Schema(
       enum: ["facture", "cheque", "recu"],
       required: true,
     },
+    status: {
+      type: String,
+      enum: ["success", "failed"],
+      default: "success",
+    },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

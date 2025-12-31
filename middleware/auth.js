@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
 const authMiddleware = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -11,7 +12,15 @@ const authMiddleware = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: decoded.id, name: decoded.name };
+
+    // Ensure role is available on the request; fallback to DB lookup for older tokens
+    let role = decoded.role;
+    if (!role) {
+      const dbUser = await User.findById(decoded.id).select("role name");
+      role = dbUser?.role;
+    }
+
+    req.user = { id: decoded.id, name: decoded.name, role };
     next();
   } catch (error) {
     return res.status(401).json({ msg: "Authentication failed" });

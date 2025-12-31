@@ -185,4 +185,48 @@
   .login-bottom-p a:hover{
     text-decoration: underline;
   }
+
+  /* Role Selection Styles */
+  .role-selection {
+    margin: 20px 0 30px;
+    text-align: center;
+  }
+
+  .role-selection label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #333;
+  }
+
+  .role-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .role-btn {
+    padding: 10px 16px;
+    border: 2px solid #ddd;
+    background: white;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 300ms ease;
+    color: #666;
+  }
+
+  .role-btn:hover {
+    border-color: #333;
+    color: #333;
+  }
+
+  .role-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
+    color: white;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  }
   

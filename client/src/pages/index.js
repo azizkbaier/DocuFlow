@@ -6,4 +6,5 @@ export { default as Register } from "./Register";
 export { default as Logout } from "./Logout";
 export { default as Settings } from "./Settings";
 export { default as Scandoc } from "./Scandoc";
+export { default as AdminDashboard } from "./AdminDashboard";
 import 'bootstrap/dist/css/bootstrap.min.css';
