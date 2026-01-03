@@ -9,6 +9,10 @@ const path = require("path");
 const createDocument = async (req, res) => {
   try {
     const { nom, status = "success" } = req.body;
+    
+    console.log("📝 CREATE DOC - User:", req.user);
+    console.log("📝 Body:", req.body);
+    console.log("📝 File:", req.file);
 
     if (!req.file) {
       return res.status(400).json({ msg: "Image obligatoire" });
@@ -21,28 +25,40 @@ const createDocument = async (req, res) => {
     formData.append("file", fileStream, req.file.originalname);
 
     const fetch = (await import("node-fetch")).default;
-    const aiResponse = await fetch("http://localhost:8000/predict", {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!aiResponse.ok) {
-      return res.status(500).json({ msg: "Erreur de service IA" });
-    }
-
-    const aiResult = await aiResponse.json();
-    const detectedType =
-      aiResult.type === "recu_paiement" ? "recu" : aiResult.type;
-
-    // Check confidence
-    if (aiResult.confidence < 80) {
-      return res.status(400).json({
-        msg: "Confiance IA insuffisante. Veuillez utiliser une image plus claire.",
-        type: detectedType,
-        confidence: aiResult.confidence,
+    
+    let detectedType = "facture"; // Fallback type
+    let confidence = 0;
+    
+    try {
+      const aiResponse = await fetch("http://localhost:8000/predict", {
+        method: "POST",
+        body: formData,
+        timeout: 5000, // 5 second timeout
       });
+
+      if (aiResponse.ok) {
+        const aiResult = await aiResponse.json();
+        detectedType = aiResult.type === "recu_paiement" ? "recu" : aiResult.type;
+        confidence = aiResult.confidence;
+
+        // Check confidence
+        if (aiResult.confidence < 80) {
+          return res.status(400).json({
+            msg: "Confiance IA insuffisante. Veuillez utiliser une image plus claire.",
+            type: detectedType,
+            confidence: aiResult.confidence,
+          });
+        }
+      }
+    } catch (aiError) {
+      // AI service not available - use fallback
+      console.log("ℹ️ Service IA indisponible, utilisation du type par défaut");
+      detectedType = "facture";
+      confidence = 0;
     }
 
+    console.log("💾 Saving document with owner:", req.user.id);
+    
     const document = await Document.create({
       nom,
       type: detectedType,
@@ -53,13 +69,15 @@ const createDocument = async (req, res) => {
       owner: req.user.id, // ✅ ID CORRECT DU TOKEN
     });
 
+    console.log("✅ Document created:", document);
+
     res.status(201).json({
       ...document.toObject(),
       detectedType,
-      confidence: aiResult.confidence,
+      confidence,
     });
   } catch (err) {
-    console.error(err);
+    console.error("❌ ERROR:", err);
     res.status(500).json({ msg: "Erreur serveur" });
   }
 };

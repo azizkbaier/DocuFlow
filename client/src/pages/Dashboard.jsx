@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import NavigationBar from "../components/NavbarModern";
 
 const Dashboard = () => {
-  const token = localStorage.getItem("auth") ? JSON.parse(localStorage.getItem("auth")) : null;
+  const token = localStorage.getItem("auth");
   const storedUser = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null;
   const [user, setUser] = useState(storedUser || {});
   const navigate = useNavigate();

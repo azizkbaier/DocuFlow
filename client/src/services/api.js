@@ -6,7 +6,7 @@ const API = axios.create({
 
 API.interceptors.request.use(
   (req) => {
-    const token = JSON.parse(localStorage.getItem("auth"));
+    const token = localStorage.getItem("auth");
     if (token) {
       req.headers.Authorization = `Bearer ${token}`;
     }
@@ -29,7 +29,6 @@ export const adminApi = {
 };
 
 function buildHeaders() {
-  const raw = localStorage.getItem("auth");
-  const token = raw ? JSON.parse(raw) : null;
+  const token = localStorage.getItem("auth");
   return token ? { Authorization: `Bearer ${token}` } : {};
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import NavigationBar from "../components/NavbarModern";
+import ThemeToggle from "../components/ThemeToggle";
 import { adminApi } from "../services/api";
 import "../styles/AdminDashboard.css";
 
@@ -13,9 +14,8 @@ const roleOptions = [
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const rawToken = localStorage.getItem("auth");
+  const token = localStorage.getItem("auth");
   const rawUser = localStorage.getItem("user");
-  const token = rawToken ? JSON.parse(rawToken) : null;
   const currentUser = rawUser ? JSON.parse(rawUser) : {};
 
   const [users, setUsers] = useState([]);
@@ -114,6 +114,8 @@ const AdminDashboard = () => {
   return (
     <>
       <NavigationBar username={currentUser.name} role={currentUser.role} />
+      <ThemeToggle />
+      
       <div className="admin-page">
         <header className="admin-header">
           <div>
@@ -127,6 +129,7 @@ const AdminDashboard = () => {
 
         {loading && <p className="muted">Chargement...</p>}
 
+        {/* Stats Cards */}
         {stats && (
           <section className="grid stats-grid">
             <div className="card">
@@ -151,10 +154,17 @@ const AdminDashboard = () => {
 
             <div className="card">
               <p className="label">Statut des traitements</p>
-              <h2>{(stats.documents?.byStatus?.success || 0) + (stats.documents?.byStatus?.failed || 0)}</h2>
+              <h2>
+                {(stats.documents?.byStatus?.success || 0) + 
+                 (stats.documents?.byStatus?.failed || 0)}
+              </h2>
               <div className="pill-row">
-                <span className="pill success">✓ Succès: {stats.documents?.byStatus?.success || 0}</span>
-                <span className="pill danger">✗ Échecs: {stats.documents?.byStatus?.failed || 0}</span>
+                <span className="pill success">
+                  ✓ Succès: {stats.documents?.byStatus?.success || 0}
+                </span>
+                <span className="pill danger">
+                  ✗ Échecs: {stats.documents?.byStatus?.failed || 0}
+                </span>
               </div>
             </div>
           </section>
@@ -170,7 +180,9 @@ const AdminDashboard = () => {
               </div>
             </div>
             <div className="chart-grid">
-              {chartData.length === 0 && <p className="muted">Aucune donnée pour le moment.</p>}
+              {chartData.length === 0 && (
+                <p className="muted">Aucune donnée pour le moment.</p>
+              )}
               {chartData.map((item) => {
                 const total = (item.success || 0) + (item.failed || 0);
                 const successPct = total ? Math.round((item.success / total) * 100) : 0;
@@ -198,6 +210,7 @@ const AdminDashboard = () => {
 
         {/* User Management Section */}
         <section className="grid two-cols">
+          {/* Users List */}
           <div className="card">
             <div className="card-header">
               <div>
@@ -205,13 +218,20 @@ const AdminDashboard = () => {
                 <h3>Liste et rôles</h3>
               </div>
               <div className="filters">
-                <select value={filterRole} onChange={(e) => setFilterRole(e.target.value)}>
+                <select 
+                  value={filterRole} 
+                  onChange={(e) => setFilterRole(e.target.value)}
+                >
                   <option value="">Tous</option>
                   {roleOptions.map((r) => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
                   ))}
                 </select>
-                <button className="ghost" onClick={loadData}>↻ Rafraîchir</button>
+                <button className="ghost" onClick={loadData}>
+                  ↻ Rafraîchir
+                </button>
               </div>
             </div>
 
@@ -227,21 +247,36 @@ const AdminDashboard = () => {
                   <span className="user-name">{u.name}</span>
                   <span className="muted">{u.email}</span>
                   <span>
-                    <select value={u.role} onChange={(e) => handleChangeRole(u._id, e.target.value)}>
+                    <select
+                      value={u.role}
+                      onChange={(e) => handleChangeRole(u._id, e.target.value)}
+                    >
                       {roleOptions.map((r) => (
-                        <option key={r.value} value={r.value}>{r.label}</option>
+                        <option key={r.value} value={r.value}>
+                          {r.label}
+                        </option>
                       ))}
                     </select>
                   </span>
                   <span>
-                    <button className="danger ghost-btn" onClick={() => handleDeleteUser(u._id)}>Supprimer</button>
+                    <button
+                      className="danger ghost-btn"
+                      onClick={() => handleDeleteUser(u._id)}
+                    >
+                      Supprimer
+                    </button>
                   </span>
                 </div>
               ))}
-              {users.length === 0 && <p className="muted" style={{ padding: "20px" }}>Aucun utilisateur trouvé.</p>}
+              {users.length === 0 && (
+                <p className="muted" style={{ padding: "20px" }}>
+                  Aucun utilisateur trouvé.
+                </p>
+              )}
             </div>
           </div>
 
+          {/* Create User Form */}
           <div className="card">
             <div className="card-header">
               <div>
@@ -249,44 +284,59 @@ const AdminDashboard = () => {
                 <h3>Nouveau client ou agent</h3>
               </div>
             </div>
+
             <form className="form" onSubmit={handleCreateUser}>
               <label>
                 Nom
                 <input
                   value={creatingUser.name}
-                  onChange={(e) => setCreatingUser({ ...creatingUser, name: e.target.value })}
+                  onChange={(e) =>
+                    setCreatingUser({ ...creatingUser, name: e.target.value })
+                  }
                   placeholder="Jane Doe"
                 />
               </label>
+
               <label>
                 Email
                 <input
                   type="email"
                   value={creatingUser.email}
-                  onChange={(e) => setCreatingUser({ ...creatingUser, email: e.target.value })}
+                  onChange={(e) =>
+                    setCreatingUser({ ...creatingUser, email: e.target.value })
+                  }
                   placeholder="email@exemple.com"
                 />
               </label>
+
               <label>
                 Mot de passe
                 <input
                   type="password"
                   value={creatingUser.password}
-                  onChange={(e) => setCreatingUser({ ...creatingUser, password: e.target.value })}
+                  onChange={(e) =>
+                    setCreatingUser({ ...creatingUser, password: e.target.value })
+                  }
                   placeholder="••••••••"
                 />
               </label>
+
               <label>
                 Rôle
                 <select
                   value={creatingUser.role}
-                  onChange={(e) => setCreatingUser({ ...creatingUser, role: e.target.value })}
+                  onChange={(e) =>
+                    setCreatingUser({ ...creatingUser, role: e.target.value })
+                  }
                 >
                   {roleOptions.map((r) => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
                   ))}
                 </select>
               </label>
+
               <button type="submit" disabled={creating} className="btn-create">
                 {creating ? "Création..." : "Créer l'utilisateur"}
               </button>

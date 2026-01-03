@@ -1,10 +1,13 @@
+import "../styles/Modal.css";
 import { useEffect, useState } from "react";
 import NavigationBar from "../components/NavbarModern";
-
+import { FaPlus, FaSearch, FaCalendar, FaEdit, FaTrash, FaTimes } from "react-icons/fa";
+import "../styles/Scandoc.css";
+let modalRendered = false;
 const ScanDoc = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingDoc, setEditingDoc] = useState(null);
-  const [selectedDoc, setSelectedDoc] = useState(null); // 👈 DETAILS
+  const [selectedDoc, setSelectedDoc] = useState(null);
 
   const [nom, setNom] = useState("");
   const [imageFile, setImageFile] = useState(null);
@@ -19,38 +22,40 @@ const ScanDoc = () => {
 
   const [uploadLoading, setUploadLoading] = useState(false);
 
-  /* ================= DATE VALIDATION ================= */
   useEffect(() => {
     if (startDate && endDate && startDate > endDate) {
       setEndDate("");
     }
   }, [startDate, endDate]);
 
-  /* ================= QUICK DATE ================= */
   const setQuickDate = (days) => {
     const today = new Date();
     const start = new Date();
     start.setDate(today.getDate() - days);
-
     setStartDate(start.toISOString().split("T")[0]);
     setEndDate(today.toISOString().split("T")[0]);
   };
 
-  /* ================= MODAL ADD ================= */
-  const openCreateModal = () => {
-    setEditingDoc(null);
-    setNom("");
-    setImageFile(null);
-    setPreview(null);
-    setShowModal(true);
-  };
+ const openCreateModal = () => {
+  console.log("✅ openCreateModal called!");
+  modalRendered = false; 
+  setEditingDoc(null);
+  setNom("");
+  setImageFile(null);
+  setPreview(null);
+  setShowModal(true);
+  modalRendered = true; 
+  console.log("Modal showModal set to true");
+};
 
   const openEditModal = (doc) => {
+    console.log("✅ openEditModal called with doc:", doc);
     setEditingDoc(doc);
     setNom(doc.nom);
     setPreview(doc.urlImage);
     setImageFile(null);
     setShowModal(true);
+    console.log("Modal showModal set to true for edit");
   };
 
   const closeModal = () => {
@@ -61,7 +66,6 @@ const ScanDoc = () => {
     setPreview(null);
   };
 
-  /* ================= IMAGE ================= */
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -70,255 +74,288 @@ const ScanDoc = () => {
     }
   };
 
-  /* ================= FETCH ================= */
   const fetchDocuments = async () => {
-    const token = JSON.parse(localStorage.getItem("auth"));
-    const user = JSON.parse(localStorage.getItem("user"));
+    const token = localStorage.getItem("auth");
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
     if (!token || !user?.id) return;
-
-    const res = await fetch(
-      `http://localhost:3000/api/documents/user/${user.id}`,
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
-
-    setDocuments(await res.json());
+    
+    try {
+      const res = await fetch(
+        `http://localhost:3000/api/documents/user/${user.id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const data = await res.json();
+      setDocuments(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Erreur fetch documents:", error);
+      setDocuments([]);
+    }
   };
 
   useEffect(() => {
     fetchDocuments();
   }, []);
 
-  /* ================= FILTER ================= */
   const filteredDocuments = documents.filter((d) => {
     const matchType = filterType === "all" || d.type === filterType;
-
     const searchValue = searchInput.toLowerCase().trim();
     const matchSearch =
       d.nom.toLowerCase().includes(searchValue) ||
       d.type.toLowerCase().includes(searchValue);
-
     const docDate = new Date(d.createdAt);
-
     let matchStart = true;
     let matchEnd = true;
-
     if (startDate) {
       const start = new Date(startDate);
       start.setHours(0, 0, 0, 0);
       matchStart = docDate >= start;
     }
-
     if (endDate) {
       const end = new Date(endDate);
       end.setHours(23, 59, 59, 999);
       matchEnd = docDate <= end;
     }
-
     return matchType && matchSearch && matchStart && matchEnd;
   });
 
-  /* ================= SUBMIT ================= */
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!imageFile && !editingDoc) {
       alert("Veuillez sélectionner une image");
       return;
     }
-
     setUploadLoading(true);
-    const token = JSON.parse(localStorage.getItem("auth"));
-
+    const token = localStorage.getItem("auth");
+    
     const url = editingDoc
       ? `http://localhost:3000/api/documents/${editingDoc._id}`
       : "http://localhost:3000/api/documents";
-
     const method = editingDoc ? "PUT" : "POST";
-
     const formData = new FormData();
     formData.append("nom", nom);
     if (imageFile) formData.append("image", imageFile);
-
-    const res = await fetch(url, {
-      method,
-      headers: { Authorization: `Bearer ${token}` },
-      body: formData,
-    });
-
-    setUploadLoading(false);
-
-    if (res.ok) {
-      closeModal();
-      fetchDocuments();
-    } else {
-      alert("Erreur lors de l'enregistrement");
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      setUploadLoading(false);
+      if (res.ok) {
+        closeModal();
+        fetchDocuments();
+        alert("Document sauvegardé avec succès!");
+      } else {
+        const errorData = await res.json();
+        console.error("Erreur serveur:", errorData);
+        alert(`Erreur: ${errorData.msg || "Erreur lors de l'enregistrement"}`);
+      }
+    } catch (error) {
+      setUploadLoading(false);
+      console.error("Erreur réseau:", error);
+      alert("Erreur lors de l'envoi du document: " + error.message);
     }
   };
 
-  /* ================= DELETE ================= */
   const handleDelete = async (id) => {
     if (!window.confirm("Supprimer ce document ?")) return;
-
-    const token = JSON.parse(localStorage.getItem("auth"));
-    await fetch(`http://localhost:3000/api/documents/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    setSelectedDoc(null);
-    fetchDocuments();
+    const token = localStorage.getItem("auth");
+    
+    try {
+      const res = await fetch(`http://localhost:3000/api/documents/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setSelectedDoc(null);
+        fetchDocuments();
+        alert("Document supprimé");
+      }
+    } catch (error) {
+      alert("Erreur lors de la suppression");
+    }
   };
 
   return (
     <>
       <NavigationBar />
+      <div className="scandoc-wrapper">
+        <div className="scandoc-container">
+          <div className="scandoc-header">
+            <h1><FaPlus /> Gestion des documents</h1>
+            <p>Organisez et gérez tous vos documents en un seul endroit</p>
+          </div>
 
-      <div style={styles.page}>
-        <h1 style={styles.title}>📁 Mes documents</h1>
-
-        {/* FILTRES */}
-        <div style={styles.center}>
-          <button onClick={() => setFilterType("all")}>Tous</button>
-          <button onClick={() => setFilterType("facture")}>Facture</button>
-          <button onClick={() => setFilterType("cheque")}>Chèque</button>
-          <button onClick={() => setFilterType("recu")}>Reçu</button>
-        </div>
-
-        {/* SEARCH + DATE */}
-        <div style={styles.searchBox}>
-          <input
-            placeholder="Nom ou type..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            style={styles.input}
-          />
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={styles.input} />
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={styles.input} />
-        </div>
-
-        {/* QUICK DATE */}
-        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 10 }}>
-          <button onClick={() => setQuickDate(0)}>Aujourd’hui</button>
-          <button onClick={() => setQuickDate(7)}>7 jours</button>
-          <button onClick={() => setQuickDate(30)}>30 jours</button>
-          <button onClick={() => { setStartDate(""); setEndDate(""); }}>Reset</button>
-        </div>
-
-        {/* ➕ ADD BUTTON (INCHANGÉ) */}
-        <div style={styles.actions}>
-          <button style={styles.addButton} onClick={openCreateModal}>
-            ➕ Ajouter Document
-          </button>
-        </div> 
-        <br />
-
-        {/* GRID */}
-        <div style={styles.grid}>
-          {filteredDocuments.map((doc) => {
-            const t = getTypeStyle(doc.type);
-            return (
-              <div
-                key={doc._id}
-                style={{ ...styles.card, border: t.border, cursor: "pointer" }}
-                onClick={() => setSelectedDoc(doc)}
+          <div className="controls-section">
+            <div className="filter-buttons">
+              <button 
+                className={`filter-btn ${filterType === "all" ? "active" : ""}`}
+                onClick={() => setFilterType("all")}
               >
-                <img src={doc.urlImage} alt={doc.nom} style={styles.image} />
-                <div style={styles.cardContent}>
-                  <h3>{doc.nom}</h3>
-                  <span style={{ ...styles.badge, ...t.badge }}>{doc.type}</span>
-                  <p style={{ fontSize: 12, opacity: 0.6 }}>
-                    {new Date(doc.createdAt).toLocaleDateString()}
-                  </p>
+                Tous
+              </button>
+              <button 
+                className={`filter-btn ${filterType === "facture" ? "active" : ""}`}
+                onClick={() => setFilterType("facture")}
+              >
+                Facture
+              </button>
+              <button 
+                className={`filter-btn ${filterType === "cheque" ? "active" : ""}`}
+                onClick={() => setFilterType("cheque")}
+              >
+                Chèque
+              </button>
+              <button 
+                className={`filter-btn ${filterType === "recu" ? "active" : ""}`}
+                onClick={() => setFilterType("recu")}
+              >
+                Reçu
+              </button>
+            </div>
 
-                  {/* ACTIONS (NE DÉCLENCHE PAS LE CLICK CARTE) */}
-                  <div style={{ marginTop: 10 }}>
-                    <button onClick={(e) => { e.stopPropagation(); openEditModal(doc); }}>✏️</button>
-                    <button onClick={(e) => { e.stopPropagation(); handleDelete(doc._id); }}>🗑</button>
+            <div className="search-date-section">
+              <div className="search-input-wrapper">
+                <FaSearch />
+                <input
+                  type="text"
+                  placeholder="Rechercher un document..."
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                />
+              </div>
+
+              <div className="date-inputs">
+                <FaCalendar />
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  title="Date de début"
+                />
+                <span style={{color: "#9ca3af"}}>-</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  title="Date de fin"
+                />
+              </div>
+            </div>
+
+            <div className="quick-date-buttons">
+              <button className="quick-date-btn" onClick={() => setQuickDate(0)}>Aujourd'hui</button>
+              <button className="quick-date-btn" onClick={() => setQuickDate(7)}>7 jours</button>
+              <button className="quick-date-btn" onClick={() => setQuickDate(30)}>30 jours</button>
+              <button className="quick-date-btn" onClick={() => { setStartDate(""); setEndDate(""); }}>Reset</button>
+            </div>
+
+            <button className="btn-add-doc" onClick={openCreateModal}>
+              <FaPlus /> Ajouter
+            </button>
+          </div>
+
+          {filteredDocuments.length > 0 ? (
+            <div className="documents-grid">
+              {filteredDocuments.map((doc) => (
+                <div key={doc._id} className="document-card" onClick={() => setSelectedDoc(doc)}>
+                  <img src={doc.urlImage} alt={doc.nom} className="doc-image" />
+                  <div className="doc-content">
+                    <div className="doc-name">{doc.nom}</div>
+                    <span className={`doc-type ${doc.type}`}>
+                      {doc.type === "facture" && "���"}
+                      {doc.type === "cheque" && "✓"}
+                      {doc.type === "recu" && "���"}
+                      {" "}{doc.type}
+                    </span>
+                    <div className="doc-date">{new Date(doc.createdAt).toLocaleDateString("fr-FR")}</div>
+                    <div className="doc-actions">
+                      <button className="btn-doc-action btn-edit" onClick={(e) => { e.stopPropagation(); openEditModal(doc); }}>
+                        <FaEdit /> Modifier
+                      </button>
+                      <button className="btn-doc-action btn-delete" onClick={(e) => { e.stopPropagation(); handleDelete(doc._id); }}>
+                        <FaTrash /> Supprimer
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <div className="empty-state-icon">���</div>
+              <p>Aucun document trouvé</p>
+              <button className="btn-add-doc" onClick={openCreateModal}>
+                <FaPlus /> Créer un document
+              </button>
+            </div>
+          )}
         </div>
+      </div>
 
-        {/* MODAL ADD / EDIT (INCHANGÉ) */}
-        {showModal && (
-          <div style={styles.overlay}>
-            <div style={styles.modal}>
-              <h2>{editingDoc ? "Modifier" : "Ajouter"} Document</h2>
-              <form onSubmit={handleSubmit} style={styles.form}>
-                <input
-                  value={nom}
-                  onChange={(e) => setNom(e.target.value)}
-                  placeholder="Nom du document"
-                  required
-                  style={styles.input}
-                />
-                <input type="file" accept="image/*" onChange={handleImageChange} />
-                {preview && <img src={preview} alt="preview" style={styles.preview} />}
-                <div style={styles.modalActions}>
-                  <button type="submit" style={styles.addButton} disabled={uploadLoading}>
-                    {editingDoc ? "Modifier" : "Ajouter"}
-                  </button>
-                  <button type="button" onClick={closeModal} style={styles.cancel}>
-                    Annuler
-                  </button>
-                </div>
-              </form>
+      {showModal && !modalRendered && (
+
+        <div className="modal-overlay" onClick={closeModal}>
+          <div className="modal form-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{editingDoc ? "Modifier le document" : "Ajouter un document"}</h3>
+              <button className="modal-close" onClick={closeModal}><FaTimes /></button>
             </div>
+            <form onSubmit={handleSubmit}>
+              <div className="form-group">
+                <label>Nom du document</label>
+                <input type="text" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex: Facture janvier 2024" required />
+              </div>
+              <div className="file-input-wrapper">
+                <label className="file-label" htmlFor="file-input">
+                  <FaPlus /> Sélectionner une image
+                </label>
+                <input id="file-input" type="file" accept="image/*" onChange={handleImageChange} />
+                {preview && <img src={preview} alt="preview" className="preview-image" />}
+              </div>
+              <div className="form-actions">
+                <button type="submit" className="btn-submit" disabled={uploadLoading}>
+                  {uploadLoading ? "En cours..." : (editingDoc ? "Modifier" : "Ajouter")}
+                </button>
+                <button type="button" className="btn-cancel" onClick={closeModal}>Annuler</button>
+              </div>
+            </form>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* MODAL DETAILS */}
-        {selectedDoc && (
-          <div style={styles.overlay} onClick={() => setSelectedDoc(null)}>
-            <div style={styles.detailsModal} onClick={(e) => e.stopPropagation()}>
-              <h2>📄 Détails du document</h2>
-              <img src={selectedDoc.urlImage} alt="" style={styles.detailsImage} />
-              <p><b>Nom :</b> {selectedDoc.nom}</p>
-              <p><b>Type :</b> {selectedDoc.type}</p>
-              <p><b>Date :</b> {new Date(selectedDoc.createdAt).toLocaleString()}</p>
-              <p><b>ID :</b> {selectedDoc._id}</p>
-              <div style={{ textAlign: "right" }}>
-                <button onClick={() => setSelectedDoc(null)}>Fermer</button>
+      {selectedDoc && (
+        <div className="modal-overlay" onClick={() => setSelectedDoc(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Détails du document</h3>
+              <button className="modal-close" onClick={() => setSelectedDoc(null)}><FaTimes /></button>
+            </div>
+            <div className="modal-content">
+              <img src={selectedDoc.urlImage} alt={selectedDoc.nom} className="modal-image" />
+              <div className="modal-info">
+                <div className="modal-info-item">
+                  <span className="modal-info-label">Nom</span>
+                  <span className="modal-info-value">{selectedDoc.nom}</span>
+                </div>
+                <div className="modal-info-item">
+                  <span className="modal-info-label">Type</span>
+                  <span className="modal-info-value">{selectedDoc.type}</span>
+                </div>
+                <div className="modal-info-item">
+                  <span className="modal-info-label">Date</span>
+                  <span className="modal-info-value">{new Date(selectedDoc.createdAt).toLocaleDateString("fr-FR")}</span>
+                </div>
               </div>
             </div>
+            <div className="modal-actions">
+              <button className="modal-btn modal-btn-close" onClick={() => setSelectedDoc(null)}>Fermer</button>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 };
-
-/* ================= STYLES ================= */
-const styles = {
-  page: { padding: 40, background: "#f1f5f9", minHeight: "100vh" },
-  title: { textAlign: "center", marginBottom: 20 },
-  center: { display: "flex", justifyContent: "center", gap: 10, marginBottom: 15 },
-  searchBox: { display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" },
-  input: { padding: 10, borderRadius: 12, border: "1px solid #ddd" },
-  actions: { display: "flex", justifyContent: "center", marginTop: 20 },
-  addButton: { background: "#6366f1", color: "#fff", border: "none", padding: "12px 20px", borderRadius: 16 },
-  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 25 },
-  card: { background: "#fff", borderRadius: 18, overflow: "hidden" },
-  image: { width: "100%", height: 180, objectFit: "cover" },
-  cardContent: { padding: 20, textAlign: "center" },
-  badge: { padding: "6px 12px", borderRadius: 999 },
-  overlay: { position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", display: "flex", alignItems: "center", justifyContent: "center" },
-  modal: { background: "#fff", padding: 30, borderRadius: 18, width: 380 },
-  form: { display: "flex", flexDirection: "column", gap: 12 },
-  preview: { width: "100%", borderRadius: 12 },
-  modalActions: { display: "flex", justifyContent: "space-between" },
-  cancel: { background: "#e5e7eb", border: "none", padding: "12px 20px", borderRadius: 14 },
-  detailsModal: { background: "#fff", padding: 30, borderRadius: 20, width: 420 },
-  detailsImage: { width: "100%", borderRadius: 14, marginBottom: 15 },
-};
-
-function getTypeStyle(type) {
-  if (type === "facture") return { badge: { background: "#ef4444", color: "#fff" }, border: "2px solid #ef4444" };
-  if (type === "cheque") return { badge: { background: "#3b82f6", color: "#fff" }, border: "2px solid #3b82f6" };
-  if (type === "recu") return { badge: { background: "#facc15", color: "#000" }, border: "2px solid #facc15" };
-  return {};
-}
 
 export default ScanDoc;
