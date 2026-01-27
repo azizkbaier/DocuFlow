@@ -1,17 +1,66 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;500;600;700;800&display=swap');
 
-
-*{
+* {
   box-sizing: border-box;
-  padding: 0px;
-  margin: 0px;
+  padding: 0;
+  margin: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
 
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  color: #1a1a1a;
+  line-height: 1.6;
+  min-height: 100vh;
+}
 
-body{
-  font-family: "Poppins", sans-serif;
-  height: 100vh;
+/* SCROLLBAR STYLING */
+::-webkit-scrollbar {
+  width: 10px;
+}
 
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+}
 
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #5568d3 0%, #683a91 100%);
+}
+
+/* SELECTION */
+::selection {
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+  color: white;
+}
+
+/* BUTTON RESETS */
+button {
+  font-family: inherit;
+}
+
+/* LINK STYLING */
+a {
+  color: #0891b2;
+  text-decoration: none;
+  transition: 0.3s ease;
+}
+
+a:hover {
+  color: #0e7490;
+}
+
+/* INPUT FOCUS */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
 }

@@ -1,6 +1,6 @@
 .admin-page {
   padding: 40px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
   min-height: 100vh;
   color: #e5e7eb;
 }
@@ -41,7 +41,7 @@
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 16px;
@@ -62,23 +62,24 @@
 }
 
 .label {
-  color: rgba(255, 255, 255, 0.8);
+  color: #0891b2;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 1px;
   margin-bottom: 4px;
+  font-weight: 600;
 }
 
 .card h2 {
   font-size: 2rem;
   margin: 10px 0;
-  color: white;
+  color: #0891b2;
 }
 
 .card h3 {
   font-size: 1.2rem;
   margin-bottom: 0;
-  color: white;
+  color: #1a1a1a;
 }
 
 .pill-row {
@@ -88,28 +89,30 @@
 }
 
 .pill {
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #f0f9fc;
+  border: 1px solid #0891b2;
   padding: 8px 12px;
   border-radius: 20px;
   font-size: 12px;
-  color: white;
+  color: #0891b2;
+  font-weight: 600;
 }
 
 .pill.success {
-  background: rgba(34, 197, 94, 0.3);
+  background: rgba(34, 197, 94, 0.15);
   border-color: rgba(34, 197, 94, 0.5);
-  color: #86efac;
+  color: #059669;
 }
 
 .pill.danger {
-  background: rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.15);
   border-color: rgba(239, 68, 68, 0.5);
-  color: #fca5a5;
+  color: #dc2626;
 }
 
 .pill.subtle {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.05);
+  color: #1a1a1a;
 }
 
 .chart-grid {
@@ -119,8 +122,8 @@
 }
 
 .chart-card {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(8, 145, 178, 0.2);
   border-radius: 14px;
   padding: 16px;
 }
@@ -131,6 +134,8 @@
   align-items: center;
   margin-bottom: 12px;
   gap: 8px;
+  color: #1a1a1a;
+  font-weight: 600;
 }
 
 .bar-stack {
@@ -138,7 +143,7 @@
   height: 16px;
   overflow: hidden;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
+  background: #e0f2fe;
   margin-bottom: 8px;
 }
 
@@ -147,7 +152,7 @@
 }
 
 .bar.success {
-  background: linear-gradient(90deg, #22c55e, #16a34a);
+  background: linear-gradient(90deg, #06b6d4, #0891b2);
 }
 
 .bar.danger {
@@ -158,20 +163,22 @@
   display: flex;
   justify-content: space-between;
   font-size: 12px;
+  color: #1a1a1a;
 }
 
 .legend.success {
-  color: #86efac;
+  color: #059669;
 }
 
 .legend.danger {
-  color: #fca5a5;
+  color: #dc2626;
 }
 
 .table {
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(8, 145, 178, 0.2);
   border-radius: 12px;
   overflow: hidden;
+  background: white;
 }
 
 .table-head,
@@ -183,14 +190,19 @@
 }
 
 .table-head {
-  background: rgba(255, 255, 255, 0.08);
+  background: #f0f9fc;
   font-weight: 600;
-  color: white;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #0891b2;
+  border-bottom: 1px solid rgba(8, 145, 178, 0.2);
 }
 
 .table-row {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(8, 145, 178, 0.1);
+  color: #1a1a1a;
+}
+
+.table-row:hover {
+  background: #f9fafb;
 }
 
 .table-row:last-child {
@@ -198,22 +210,26 @@
 }
 
 .table-row:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: #f0f9fc;
 }
 
 .user-name {
   font-weight: 600;
-  color: white;
+  color: #1a1a1a;
 }
 
 .table-row select {
-  background: rgba(255, 255, 255, 0.12);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: white;
+  color: #1a1a1a;
+  border: 1px solid rgba(8, 145, 178, 0.3);
   border-radius: 8px;
   padding: 8px 10px;
   cursor: pointer;
   font-size: 13px;
+}
+
+.table-row select:hover {
+  border-color: #0891b2;
 }
 
 .filters {
@@ -230,16 +246,23 @@ input {
 
 select,
 input {
-  background: rgba(255, 255, 255, 0.12);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: white;
+  color: #1a1a1a;
+  border: 1px solid rgba(8, 145, 178, 0.3);
   border-radius: 10px;
   padding: 10px 12px;
 }
 
+select:focus,
+input:focus {
+  outline: none;
+  border-color: #0891b2;
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+}
+
 select::placeholder,
 input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+  color: #999;
 }
 
 button {
@@ -253,14 +276,14 @@ button {
 }
 
 button {
-  background: linear-gradient(135deg, #fff 0%, #f3f4f6 100%);
-  color: #667eea;
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+  color: white;
   font-weight: 600;
 }
 
 button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 20px rgba(8, 145, 178, 0.3);
 }
 
 button:disabled {
@@ -271,9 +294,9 @@ button:disabled {
 
 button.ghost,
 button.ghost-btn {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
+  background: white;
+  border: 1px solid rgba(8, 145, 178, 0.3);
+  color: #0891b2;
 }
 
 button.ghost:hover,
@@ -288,8 +311,9 @@ button.danger {
 
 button.btn-create {
   width: 100%;
-  background: linear-gradient(135deg, #22c55e, #16a34a);
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
   color: white;
+  margin-top: 10px;
 }
 
 .form {
@@ -303,24 +327,31 @@ button.btn-create {
   flex-direction: column;
   gap: 6px;
   font-weight: 600;
-  color: white;
+  color: #1a1a1a;
   font-size: 14px;
 }
 
 .form input,
 .form select {
-  background: rgba(255, 255, 255, 0.12);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: white;
+  color: #1a1a1a;
+  border: 2px solid #0891b2;
   border-radius: 10px;
   padding: 10px 12px;
+  font-size: 14px;
+}
+
+.form input::placeholder,
+.form select::placeholder {
+  color: #999;
 }
 
 .form input:focus,
 .form select:focus {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.15);
+  border-color: #0e7490;
+  background: #f0f9fc;
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
 }
 
 @media (max-width: 900px) {

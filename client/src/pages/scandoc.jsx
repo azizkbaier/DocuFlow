@@ -7,6 +7,7 @@ const ScanDoc = () => {
   const [selectedDoc, setSelectedDoc] = useState(null); // 👈 DETAILS
 
   const [nom, setNom] = useState("");
+  const [type, setType] = useState("facture");
   const [imageFile, setImageFile] = useState(null);
   const [preview, setPreview] = useState(null);
 
@@ -40,6 +41,7 @@ const ScanDoc = () => {
   const openCreateModal = () => {
     setEditingDoc(null);
     setNom("");
+    setType("facture");
     setImageFile(null);
     setPreview(null);
     setShowModal(true);
@@ -48,6 +50,7 @@ const ScanDoc = () => {
   const openEditModal = (doc) => {
     setEditingDoc(doc);
     setNom(doc.nom);
+    setType(doc.type);
     setPreview(doc.urlImage);
     setImageFile(null);
     setShowModal(true);
@@ -57,6 +60,7 @@ const ScanDoc = () => {
     setShowModal(false);
     setEditingDoc(null);
     setNom("");
+    setType("facture");
     setImageFile(null);
     setPreview(null);
   };
@@ -77,7 +81,7 @@ const ScanDoc = () => {
     if (!token || !user?.id) return;
 
     const res = await fetch(
-      `http://localhost:3000/api/documents/user/${user.id}`,
+      `http://localhost:3000/api/v1/document/user/${user.id}`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
 
@@ -130,13 +134,14 @@ const ScanDoc = () => {
     const token = JSON.parse(localStorage.getItem("auth"));
 
     const url = editingDoc
-      ? `http://localhost:3000/api/documents/${editingDoc._id}`
-      : "http://localhost:3000/api/documents";
+      ? `http://localhost:3000/api/v1/document/${editingDoc._id}`
+      : "http://localhost:3000/api/v1/document";
 
     const method = editingDoc ? "PUT" : "POST";
 
     const formData = new FormData();
     formData.append("nom", nom);
+    formData.append("type", type);
     if (imageFile) formData.append("image", imageFile);
 
     const res = await fetch(url, {
@@ -160,7 +165,7 @@ const ScanDoc = () => {
     if (!window.confirm("Supprimer ce document ?")) return;
 
     const token = JSON.parse(localStorage.getItem("auth"));
-    await fetch(`http://localhost:3000/api/documents/${id}`, {
+    await fetch(`http://localhost:3000/api/v1/document/${id}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -226,7 +231,7 @@ const ScanDoc = () => {
                 <div style={styles.cardContent}>
                   <h3>{doc.nom}</h3>
                   <span style={{ ...styles.badge, ...t.badge }}>{doc.type}</span>
-                  <p style={{ fontSize: 12, opacity: 0.6 }}>
+                  <p style={{ fontSize: 12, color: "#151616", fontWeight: 500 }}>
                     {new Date(doc.createdAt).toLocaleDateString()}
                   </p>
 
@@ -254,7 +259,12 @@ const ScanDoc = () => {
                   required
                   style={styles.input}
                 />
-                <input type="file" accept="image/*" onChange={handleImageChange} />
+                <select value={type} onChange={(e) => setType(e.target.value)} style={styles.input} required>
+                  <option value="facture">📋 Facture</option>
+                  <option value="cheque">🏦 Chèque</option>
+                  <option value="recu">🧾 Reçu</option>
+                </select>
+                <input type="file" accept="image/*" onChange={handleImageChange} required={!editingDoc} />
                 {preview && <img src={preview} alt="preview" style={styles.preview} />}
                 <div style={styles.modalActions}>
                   <button type="submit" style={styles.addButton} disabled={uploadLoading}>
@@ -292,7 +302,7 @@ const ScanDoc = () => {
 
 /* ================= STYLES ================= */
 const styles = {
-  page: { padding: 40, background: "#f1f5f9", minHeight: "100vh" },
+  page: { padding: 40, background: "#a8b2bb", minHeight: "100vh" },
   title: { textAlign: "center", marginBottom: 20 },
   center: { display: "flex", justifyContent: "center", gap: 10, marginBottom: 15 },
   searchBox: { display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" },
@@ -304,12 +314,12 @@ const styles = {
   image: { width: "100%", height: 180, objectFit: "cover" },
   cardContent: { padding: 20, textAlign: "center" },
   badge: { padding: "6px 12px", borderRadius: 999 },
-  overlay: { position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", display: "flex", alignItems: "center", justifyContent: "center" },
+  overlay: { position: "fixed", inset: 0, background: "rgba(170, 157, 157, 0.6)", display: "flex", alignItems: "center", justifyContent: "center" },
   modal: { background: "#fff", padding: 30, borderRadius: 18, width: 380 },
   form: { display: "flex", flexDirection: "column", gap: 12 },
   preview: { width: "100%", borderRadius: 12 },
   modalActions: { display: "flex", justifyContent: "space-between" },
-  cancel: { background: "#e5e7eb", border: "none", padding: "12px 20px", borderRadius: 14 },
+  cancel: { background: "#d5e1f3", border: "none", padding: "12px 20px", borderRadius: 14 },
   detailsModal: { background: "#fff", padding: 30, borderRadius: 20, width: 420 },
   detailsImage: { width: "100%", borderRadius: 14, marginBottom: 15 },
 };
